@@ -2,14 +2,14 @@
 ; Bump AppVersion for each release. Do not change AppId after first release.
 
 #define AppName    "OPERATION ETERNAL LIBERATION"
-#define AppVersion "1.0.2.3"
+#define AppVersion "1.0.3.2"
 
 [Setup]
 AppId={{3D7F2C1A-B8E4-4F2D-9C5E-1A2B3C4D5E6F}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-DefaultDirName={src}\OPERATION ETERNAL LIBERATION
+DefaultDirName={sd}\Games\OPETERNAL
 DisableProgramGroupPage=yes
 DisableDirPage=no
 OutputDir=.
@@ -19,6 +19,10 @@ PrivilegesRequired=lowest
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+
+[Tasks]
+; Remembered across updates, so an unchecked shortcut stays unchecked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 
 [Dirs]
 ; User drop folder for TSS files
@@ -38,6 +42,15 @@ Source: "BIN\READ_ME_FIRST.md";                    DestDir: "{app}";            
 Source: "BIN\_app\launcher.py";                    DestDir: "{app}\_app";            Flags: ignoreversion
 Source: "BIN\_app\setup.bat";                      DestDir: "{app}\_app";            Flags: ignoreversion
 Source: "BIN\_app\assets\*";                       DestDir: "{app}\_app\assets";     Flags: ignoreversion recursesubdirs
+
+; Launcher packages (launcher.py imports these)
+Source: "BIN\_app\app\*.py";                       DestDir: "{app}\_app\app";        Flags: ignoreversion
+Source: "BIN\_app\views\*.py";                     DestDir: "{app}\_app\views";      Flags: ignoreversion
+Source: "BIN\_app\viewmodels\*.py";                DestDir: "{app}\_app\viewmodels"; Flags: ignoreversion
+Source: "BIN\_app\workers\*.py";                   DestDir: "{app}\_app\workers";    Flags: ignoreversion
+
+; Game-file verification manifest
+Source: "BIN\_app\data\game_manifest.json";        DestDir: "{app}\_app\data";       Flags: ignoreversion
 
 ; Embeddable Python runtime (bundled so first-run needs no download).
 ; Provisioned on the build machine by package.bat (via setup.bat); gitignored
@@ -69,4 +82,4 @@ Source: "BIN\_app\rpcn\server_redirs.cfg";         DestDir: "{app}\_app\rpcn";  
 Source: "BIN\_app\rpcn\servers.cfg";               DestDir: "{app}\_app\rpcn";       Flags: onlyifdoesntexist
 
 [Icons]
-Name: "{autodesktop}\Play OPERATION ETERNAL LIBERATION";  Filename: "{app}\Play OPERATION ETERNAL LIBERATION (Windows).bat"
+Name: "{autodesktop}\Play OPERATION ETERNAL LIBERATION";  Filename: "{app}\Play OPERATION ETERNAL LIBERATION (Windows).bat"; IconFilename: "{app}\_app\assets\oel.ico"; Tasks: desktopicon

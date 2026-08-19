@@ -1,4 +1,4 @@
-"""TUS save backup and restore — ported from clear/restore_tus_save.ps1.
+"""TUS save backup and restore, ported from clear/restore_tus_save.ps1.
 
 Backup files live at:
     <tus_root>/<comm_id>/<npid>/backups/YYYY-MM-DD_HHMMSS_<comm_id>_<slot20d>.tdt
@@ -10,6 +10,8 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import games
 
 
 @dataclass
@@ -74,7 +76,7 @@ def stage_restore(entry: BackupEntry) -> str | None:
         return str(e)
 
 
-COMM_ID = "NPWR04428_00"
+COMM_ID = games.ACTIVE.comm_id
 
 DEFAULT_NEW_GAME_SLOTS = (
     "00000000000000000002",

@@ -33,7 +33,7 @@ env:
   QT_VER_MAIN:    '6'
   QT_VER_MSVC:    'msvc2022'
   QT_DATE:        '202605090529'
-  LLVM_VER:       '19.1.7'
+  LLVM_VER:       '22.1.8'
   VULKAN_VER:     '1.4.341.1'
   VULKAN_SDK_SHA: 'bcf2d75aa9556889ab974858666e20b3655b6055a0db704ccb47279ff33b5bfe'
   CCACHE_SHA:     '859141059ac950e1e8cd042c66f842f26b9e3a62a1669a69fe6ba180cb58bbdf'
@@ -53,8 +53,9 @@ jobs:
       RELEASE_MESSAGE: /rpcs3/GitHubReleaseMessage.txt
       COMPILER: clang
       RUN_UNIT_TESTS: 'OFF'
-      BUILD_REPOSITORY_NAME:  ${{ github.repository }}
-      BUILD_SOURCEBRANCHNAME: ${{ github.ref_name }}
+      # BUILD_REPOSITORY_NAME / BUILD_SOURCEBRANCHNAME intentionally unset: leaving them
+      # empty keeps RPCS3_GIT_FULL_BRANCH at "local_build", which suppresses the
+      # experimental-build warning and the auto-update notification.
       BUILD_PR_NUMBER:        ${{ github.event.pull_request.number }}
       BUILD_SOURCEVERSION:    ${{ github.sha }}
       BUILD_ARTIFACTSTAGINGDIRECTORY: ${{ github.workspace }}/artifacts
@@ -85,17 +86,10 @@ jobs:
       - name: Clone & patch upstream
         run: |
           git clone "$RPCS3_URL" SRC/GIT/rpcs3
-          ( cd SRC/GIT/rpcs3 && git checkout "$RPCS3_COMMIT" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/tss-support.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/tree-transparency.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/np-localnetinfo-byteorder-fix.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/p2ps-disconnect-fix.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/np-freeze-tracer.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/lv2-cond-tracer.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/rpcn-disconnect-fix.patch" )
+          ( cd SRC/GIT/rpcs3 && git checkout "$RPCS3_COMMIT" )
           git clone "$RPCN_URL" SRC/GIT/rpcn
-          ( cd SRC/GIT/rpcn && git checkout "$RPCN_COMMIT" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCN/tss-server.patch" )
+          ( cd SRC/GIT/rpcn && git checkout "$RPCN_COMMIT" )
+          bash SRC/apply-patches.sh
 
       # Keyed on rpcs3 commit so a pin bump invalidates the cache cleanly.
       # github.run_id makes the primary key unique per run; restore-keys do the
@@ -110,11 +104,12 @@ jobs:
             ${{ runner.os }}-ccache-${{ env.COMPILER }}-${{ env.RPCS3_COMMIT }}-
             ${{ runner.os }}-ccache-${{ env.COMPILER }}-
 
-      # Same image and entry point rpcs3 upstream uses for its Linux CI.
-      # The container has Qt 6, LLVM 19, Vulkan, ffmpeg, etc. preinstalled.
+      # Same image and entry point rpcs3 upstream uses for its Linux CI. The tag
+      # carries the LLVM the pinned commit expects, so it moves with the pin: take
+      # it from upstream's own .github/workflows/rpcs3.yml at that commit.
       - name: Build rpcs3 in upstream's CI container
         run: |
-          DOCKER_IMG="rpcs3/rpcs3-ci-jammy:1.13"
+          DOCKER_IMG="rpcs3/rpcs3-ci-jammy:2.1"
           docker pull --quiet "$DOCKER_IMG"
           mkdir -p "$BUILD_ARTIFACTSTAGINGDIRECTORY"
           docker run --rm \
@@ -123,7 +118,6 @@ jobs:
             -v "$BUILD_ARTIFACTSTAGINGDIRECTORY:$ARTDIR" \
             -e APPDIR -e ARTDIR -e RELEASE_MESSAGE \
             -e COMPILER -e DEPLOY_APPIMAGE -e RUN_UNIT_TESTS \
-            -e BUILD_REPOSITORY_NAME -e BUILD_SOURCEBRANCHNAME \
             -e BUILD_PR_NUMBER -e BUILD_SOURCEVERSION \
             -e BUILD_ARTIFACTSTAGINGDIRECTORY="$ARTDIR" \
             "$DOCKER_IMG" \
@@ -216,9 +210,10 @@ jobs:
       CCACHE_DIR:         'C:\ccache'
       CCACHE_INODECACHE:  'true'
       CCACHE_SLOPPINESS:  'time_macros'
-      DEPS_CACHE_DIR:     ./dependency_cache
-      BUILD_REPOSITORY_NAME:  ${{ github.repository }}
-      BUILD_SOURCEBRANCHNAME: ${{ github.ref_name }}
+      DEPS_CACHE_DIR:     dependency_cache
+      # BUILD_REPOSITORY_NAME / BUILD_SOURCEBRANCHNAME intentionally unset: leaving them
+      # empty keeps RPCS3_GIT_FULL_BRANCH at "local_build", which suppresses the
+      # experimental-build warning and the auto-update notification.
       BUILD_PR_NUMBER:        ${{ github.event.pull_request.number }}
       BUILD_SOURCEVERSION:    ${{ github.sha }}
       BUILD_ARTIFACTSTAGINGDIRECTORY: ${{ github.workspace }}/artifacts
@@ -244,17 +239,10 @@ jobs:
       - name: Clone & patch upstream
         run: |
           git clone "$RPCS3_URL" SRC/GIT/rpcs3
-          ( cd SRC/GIT/rpcs3 && git checkout "$RPCS3_COMMIT" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/tss-support.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/tree-transparency.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/np-localnetinfo-byteorder-fix.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/p2ps-disconnect-fix.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/np-freeze-tracer.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/lv2-cond-tracer.patch" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCS3/rpcn-disconnect-fix.patch" )
+          ( cd SRC/GIT/rpcs3 && git checkout "$RPCS3_COMMIT" )
           git clone "$RPCN_URL" SRC/GIT/rpcn
-          ( cd SRC/GIT/rpcn && git checkout "$RPCN_COMMIT" \
-              && git apply "$GITHUB_WORKSPACE/SRC/PATCH/RPCN/tss-server.patch" )
+          ( cd SRC/GIT/rpcn && git checkout "$RPCN_COMMIT" )
+          bash SRC/apply-patches.sh
 
       - name: Setup NuGet
         uses: nuget/setup-nuget@v4
